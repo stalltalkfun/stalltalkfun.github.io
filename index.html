@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stall Talk</title>
+<meta name="description" content="Stall Talk: a touchscreen board a horse uses to ask for a blanket, turnout or hay, with live caretaker pages.">
+<script>/* Fill these in from Supabase: Project Settings > API (Project URL, and the anon or publishable key). */
+window.STALL_TALK={url:"https://gwjgtrtfcdavbtorndno.supabase.co",key:"sb_publishable_Zs7KaexB3GXCMNeZ2a8JwQ_A8irKzZu"};</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a practical stable tool, calm and plain, read on a phone in a cold barn.
+   IDEA: the stall-front board: the horse screen itself is the picture, drawn small on the caretaker side.
+   PICTURE: a live miniature of the three-panel screen showing the latest request.
+   COLOUR and TYPE: warm straw paper, dark tack-room brown band, straw accent; Barlow Semi Condensed heads, Barlow body.
+   LAYOUT: one phone-width column with a sticky nav; the horse view is a separate full-screen grey board with no text. */
+:root{color-scheme:light;--bg:#f4efe4;--card:#fffcf5;--ink:#1d1811;--mute:#6b604e;--line:#e0d5c0;--straw:#e3b23c;--brick:#a3412a;--barn:#2b2219}
+@supports (color:light-dark(#000,#fff)){:root{color-scheme:light dark;--bg:light-dark(#f4efe4,#15120d);--card:light-dark(#fffcf5,#201c15);--ink:light-dark(#1d1811,#f0e8d8);--mute:light-dark(#6b604e,#a99d87);--line:light-dark(#e0d5c0,#3a3226);--brick:light-dark(#a3412a,#e58a72);--barn:light-dark(#2b2219,#0d0b08)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Semi Condensed",Barlow,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,6vw,44px)}h2{font-size:24px}h3{font-size:18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){.care *,.care *::before,.care *::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--barn);color:#f3ead9;position:sticky;top:0;z-index:10}
+.top .in{max-width:920px;margin:auto;padding:10px max(4vw,14px);display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.brand{font:700 22px/1 "Barlow Semi Condensed",sans-serif;color:#f3ead9;text-decoration:none;margin-inline-end:auto}
+.brand i{display:inline-block;width:12px;height:12px;background:var(--straw);margin-inline-end:8px;border-radius:2px}
+nav{display:flex;flex-wrap:wrap;gap:2px;order:3;width:100%}
+nav a{color:#d9cdb6;text-decoration:none;padding:10px 12px;border-radius:8px;font-weight:500;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current]{background:#ffffff1a;color:#fff}
+.hbtn{background:var(--straw);color:#1d1811;text-decoration:none;font-weight:600;padding:0 16px;min-height:44px;display:inline-flex;align-items:center;border-radius:10px}
+@media(min-width:760px){nav{order:0;width:auto}}
+.wrap{max-width:920px;margin:auto;padding:clamp(20px,4vw,40px) max(4vw,14px) 64px}
+.note{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;color:var(--mute);font-size:14px;margin-bottom:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
+.stack-y>*+*{margin-top:18px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px/1 Barlow,sans-serif;cursor:pointer}
+.btn.p{background:var(--straw);border-color:var(--straw);color:#1d1811}
+.btn.q{background:transparent}
+.btn:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--straw);outline-offset:2px}
+.btn[disabled]{opacity:.5;cursor:default}
+input,select{font:16px Barlow,sans-serif;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.mute{color:var(--mute)}.small{font-size:14px}
+.pill{display:inline-block;padding:4px 10px;border-radius:99px;border:1px solid var(--line);font-size:14px;color:var(--mute);white-space:nowrap}
+.pill.on{border-color:var(--straw);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:start;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td.n,th.n{text-align:end;white-space:nowrap}
+.empty{color:var(--mute);padding:14px 0}
+section[data-v]{display:none}section[data-v].show{display:block}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<div class="care">
+<header class="top"><div class="in">
+<a class="brand" href="#today"><i></i>Stall Talk</a>
+<nav id="nav"><a href="#today">Today</a><a href="#history">History</a><a href="#questions">Questions</a><a href="#training">Training</a><a href="#device">Device</a></nav>
+<a class="hbtn" href="#horse">Horse screen</a>
+</div></header>
+<main class="wrap">
+<p class="note" id="conn">Connecting to saved data…</p>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:22px;align-items:center}
+@media(max-width:600px){.hero{grid-template-columns:minmax(0,1fr)}}
+.mini{background:#7a7a7a;border-radius:12px;padding:7% 5%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6%;aspect-ratio:16/9.4;box-shadow:inset 0 0 0 10px #3b342b,0 10px 24px #0003}
+.mp{background:#fff;display:grid;place-items:center;transition:box-shadow .3s}
+.mp svg{width:68%;fill:#000}.mp.gone{visibility:hidden}.mp.dim{background:#9a9a9a}.mp.ch{box-shadow:inset 0 0 0 7px #000}
+.mini.idle .mp{opacity:0}
+.req{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.req:last-child{border-bottom:0}
+.sym{width:52px;height:52px;background:#fff;border:1px solid var(--line);border-radius:8px;display:grid;place-items:center}.sym svg{width:70%;fill:#000}
+.req .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.wait{color:var(--brick);font-weight:600}
+.big{font:700 clamp(28px,5vw,40px)/1 "Barlow Semi Condensed",sans-serif}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.stepper{display:flex;align-items:center;gap:8px}.stepper input{width:90px;text-align:center}
+</style>
+<section data-v="today" class="stack-y">
+<div class="hero">
+<div><p class="mute small" id="tScreen" style="margin:0 0 8px">Horse screen not started</p><h1 id="tTitle">Today at the stall</h1><p id="tLast" class="mute" style="margin:12px 0 0">No requests yet.</p><div class="row" id="tLastActs" style="margin-top:14px"></div></div>
+<div class="mini idle" id="tMini" aria-label="Miniature of the horse screen showing the latest request" role="img"><div class="mp"></div><div class="mp"></div><div class="mp"></div></div>
+</div>
+<div class="card"><div class="row" style="justify-content:space-between"><h2>Requests today</h2><span class="pill" id="tCount">0</span></div><div id="tList"></div></div>
+<div class="grid2">
+<div class="card"><h3>Outside now</h3><p class="mute small" style="margin:6px 0 12px">Stamped on every request, so History can show choices against the weather.</p>
+<div class="row"><div class="stepper"><button class="btn" id="tMinus" aria-label="One degree colder">−</button><input id="tTemp" type="number" inputmode="decimal" step="1" aria-label="Outside temperature in °C"><button class="btn" id="tPlus" aria-label="One degree warmer">+</button><span>°C</span></div>
+<label class="row small"><input type="checkbox" id="tRain" style="min-height:22px;width:22px"> Rain or wet snow</label></div></div>
+<div class="card"><h3>Ask now</h3><p class="mute small" style="margin:6px 0 12px">Opens a question on the screen straight away, outside its usual time window.</p><div class="row" id="tAsk"></div>
+<div class="row" style="margin-top:14px;align-items:end"><label class="f" style="max-width:220px">You are<select id="tRole"><option value="owner">Owner</option><option value="groom">Groom</option><option value="rider">Rider</option><option value="vet">Vet</option></select></label><button class="btn" id="tAlert">Alerts on this phone</button></div></div>
+</div>
+</section>
+
+<style>
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.gl{stroke:var(--line)}.rw{stroke:var(--line);stroke-dasharray:2 4}.tk,.rl{fill:var(--mute);font:13px Barlow,sans-serif}.rl{fill:var(--ink);font-weight:600}
+.dt{fill:var(--ink);fill-opacity:.75;stroke:var(--card);stroke-width:1.5}.dt.ex{fill:var(--straw);fill-opacity:.9}
+</style>
+<section data-v="history" class="stack-y">
+<div><p class="mute small" style="margin:0 0 6px">History</p><h1 id="hTitle">Blanket choices against outside temperature</h1></div>
+<div class="card"><div class="fig"><svg id="chart" role="img" aria-label="Blanket choices plotted against outside temperature"></svg></div><p class="mute small" id="hChartNote" style="margin:8px 0 0"></p></div>
+<div class="card"><h2 style="margin-bottom:10px">By day</h2><div id="hDays"></div></div>
+<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2>Every choice</h2><div class="row"><button class="btn" id="hExport">Download CSV</button></div></div><div id="hLog"></div></div>
+<div class="card"><h3>Example data</h3><p class="mute small" id="hExNote" style="margin:6px 0 12px">Adds 24 made-up blanket choices from the last two weeks, drawn in straw yellow and marked as examples, so you can see how History reads. Remove them before real use.</p><div class="row"><button class="btn" id="hExAdd">Add example data</button><button class="btn q" id="hExDel">Remove example data</button></div></div>
+</section>
+
+<style>
+.qc{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:18px;align-items:center}
+@media(max-width:600px){.qc{grid-template-columns:minmax(0,1fr)}}
+.qc .mini{box-shadow:inset 0 0 0 6px #3b342b;padding:8% 6%}
+.sw{display:flex;align-items:center;gap:10px;font-weight:600}.sw input{width:22px;min-height:22px}
+</style>
+<section data-v="questions" class="stack-y">
+<div><p class="mute small" style="margin:0 0 6px">Questions</p><h1>What the horse can ask, and when</h1><p class="mute" style="margin:10px 0 0">A question only opens in its window, so someone is around to act on the answer. Add one question at a time, and only after the horse can tell its symbol apart from the others.</p></div>
+<div class="card grid2"><label class="f">Horse's name<input id="qName" maxlength="40" placeholder="Name"></label><label class="f">Chime volume<input id="qVol" type="range" min="0" max="1" step="0.05"></label></div>
+<div id="qList" class="stack-y"></div>
+</section>
+
+<style>
+.dots{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.dots i{width:22px;height:22px;border-radius:50%;border:2px solid var(--line)}.dots i.ok{background:var(--ink);border-color:var(--ink)}.dots i.no{border-color:var(--brick);background:transparent}
+.reward{background:var(--straw);color:#1d1811;border-radius:12px;padding:14px 16px;font:700 22px/1.1 "Barlow Semi Condensed",sans-serif;margin-top:14px}
+</style>
+<section data-v="training" class="stack-y">
+<div><p class="mute small" style="margin:0 0 6px">Training</p><h1 id="trTitle">No session running</h1><p class="mute" style="margin:10px 0 0">Sessions of 10 to 32 trials with about 5 seconds between them. A correct touch plays the chime; give the reward by hand right away. End the session if the ears go back, the eyes start closing or the horse turns away.</p></div>
+<div class="card" id="trLive"></div>
+<div class="card"><h2 style="margin-bottom:12px">Start a session</h2>
+<div class="grid2"><label class="f">Stage<select id="trStage"><option value="target">Touch the circle (any panel)</option><option value="symbol">Symbol against blank panels</option></select></label>
+<label class="f">Symbol<select id="trQ"><option value="blanket">Horizontal bar (blanket)</option><option value="turnout">Filled circle (turnout)</option><option value="hay">X (hay)</option></select></label>
+<label class="f">Trials<select id="trN"><option>10</option><option>12</option><option>20</option><option>32</option></select></label></div>
+<div class="row" style="margin-top:14px"><button class="btn p" id="trStart">Start on the horse screen</button><button class="btn" id="trStop">Stop and go back to live</button></div></div>
+<div class="card"><h2 style="margin-bottom:10px">Past sessions</h2><div id="trPast"></div></div>
+</section>
+
+<section data-v="device" class="stack-y">
+<div><p class="mute small" style="margin:0 0 6px">Device</p><h1 id="dTitle">Horse screen</h1></div>
+<div class="grid2">
+<div class="card"><h3>Today's touches</h3><div id="dTouch"></div></div>
+<div class="card"><h3>Sound check</h3><p class="mute small" style="margin:6px 0 12px">Keep the chime under 60 dB at the horse's head. Listen near the box for any high whine from the electronics.</p><div class="row"><button class="btn" id="dChimeS">Chime on the screen</button><button class="btn q" id="dChimeH">Chime here</button></div></div>
+</div>
+<div class="card"><h3>Setting up the screen</h3><p class="small" style="margin:8px 0 0">Open this page's Horse screen on the stall tablet or touchscreen and tap Start. It runs full screen with no text for the horse. To leave, hold the top-left corner for 3 seconds and tap the button that appears. Requests reach every phone that has this site open, with a chime. With alerts turned on (on the Today page), a phone also shows a notification while the site is open in the background. The automatic feeder isn't connected yet, so give rewards by hand.</p></div>
+</section>
+</main>
+</div>
+
+<style>
+#horse{position:fixed;inset:0;background:#7a7a7a;display:none;z-index:50;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none;cursor:none}
+body.hmode{overflow:hidden}body.hmode #horse{display:block}body.hmode .care{display:none}
+.hb{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5vw;padding:7vh 3vw}
+.hp{background:#fff;border:0;padding:0;display:grid;place-items:center;opacity:0;transition:opacity 2s linear,background-color 1s linear,box-shadow .3s linear}
+.hp.gone{visibility:hidden}.hb.open .hp{opacity:1}
+.hp svg{width:min(70%,20cm);fill:#000}
+.hp.chosen{box-shadow:inset 0 0 0 3vw #000}.hp.faded{background:#9a9a9a}
+#hcorner{position:absolute;left:0;top:0;width:12vmin;height:12vmin;z-index:3}
+#hleave{position:absolute;right:16px;bottom:16px;z-index:4;cursor:pointer}
+#hstart{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#7a7a7a;cursor:auto;padding:20px}
+#hstart[hidden],#hleave[hidden]{display:none}
+#hhint{position:absolute;left:0;right:0;bottom:2vh;text-align:center;color:#8d8d8d;font:16px/1.4 Barlow,sans-serif;padding:0 14vmin;pointer-events:none;transition:opacity 3s linear}#hhint.off{opacity:0}
+#hstart .card{max-width:460px;color:#1d1811;background:#fffcf5;border:0}
+#hstart p{margin:10px 0 16px}
+</style>
+<div id="horse">
+<div class="hb" id="hb"><button class="hp" data-i="0" tabindex="-1" aria-hidden="true"></button><button class="hp" data-i="1" tabindex="-1" aria-hidden="true"></button><button class="hp" data-i="2" tabindex="-1" aria-hidden="true"></button></div>
+<div id="hhint" class="off"></div>
+<div id="hcorner"></div>
+<button class="btn" id="hleave" hidden>Leave horse screen</button>
+<div id="hstart"><div class="card"><h2>Horse screen</h2><p>Tap Start to turn on sound and full screen. After that the screen stays plain grey until a question opens in its time window, because the horse view has no text. To leave, hold the top-left corner for 3 seconds.</p><p class="small" id="hnext" style="margin-top:-6px"></p><div class="row"><button class="btn p" id="hgo">Start</button><button class="btn" id="htry">Start and show a question now</button><a class="btn q" href="#today" style="display:inline-flex;align-items:center;text-decoration:none;color:#1d1811">Back</a></div></div></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dkey=(d=new Date())=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dayLabel=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})};
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago'};
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)?n:null};
+const hash=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const mins=s=>{const[a,b]=String(s||'0:0').split(':').map(Number);return(a||0)*60+(b||0)};
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+
+const SYM={barH:'<rect x="10" y="78" width="180" height="44"/>',barV:'<rect x="78" y="10" width="44" height="180"/>',circle:'<circle cx="100" cy="100" r="90"/>',x:'<path d="M38 10 100 72 162 10 190 38 128 100 190 162 162 190 100 128 38 190 10 162 72 100 10 38Z"/>',target:'<circle cx="100" cy="100" r="65"/>',blank:''};
+const svg=k=>`<svg viewBox="0 0 200 200" aria-hidden="true">${SYM[k]||''}</svg>`;
+const Q={
+ blanket:{name:'Blanket',panels:[{sym:'barH',choice:'on',label:'Blanket on'},{sym:'blank',choice:'none',label:'No change'},{sym:'barV',choice:'off',label:'Blanket off'}]},
+ turnout:{name:'Turnout',panels:[{sym:'circle',choice:'out',label:'Let me out'},{sym:'blank',choice:'none',label:'No change'},null]},
+ hay:{name:'Hay',panels:[{sym:'x',choice:'more',label:'More hay'},{sym:'blank',choice:'none',label:'No change'},null]}};
+const ORDER=['blanket','turnout','hay'];
+const DEFQ={blanket:{on:true,from:'17:00',to:'19:00'},turnout:{on:false,from:'07:30',to:'09:00'},hay:{on:false,from:'12:00',to:'14:00'}};
+const symOf=r=>{const p=(Q[r.q]?.panels||[]).find(x=>x&&x.choice===r.choice);return p?p.sym:'blank'};
+
+/* ---------- storage: shared db when available, this device otherwise ---------- */
+const local=(()=>{const docs=new Map(),subs=new Set(),fire=()=>subs.forEach(f=>f());const colOf=p=>p.split('/').slice(0,-1).join('/');
+ return{kind:'local',
+ watchDoc(p,cb){const f=()=>cb(docs.has(p)?docs.get(p):null,{fromCache:false});subs.add(f);setTimeout(f)},
+ watchCol(c,cb){const f=()=>cb([...docs].filter(([k])=>colOf(k)===c).map(([k,v])=>({...v,id:k.split('/').pop()})),{fromCache:false});subs.add(f);setTimeout(f)},
+ async set(p,d){docs.set(p,structuredClone(d));fire()},
+ async update(p,d){docs.set(p,{...(docs.get(p)||{}),...structuredClone(d)});fire()},
+ async add(c,d){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);docs.set(c+'/'+id,structuredClone(d));fire();return id},
+ async del(p){docs.delete(p);fire()}}})();
+function sbStore(sb){const cache=new Map(),subs=new Set();let loaded=false;
+ const colOf=p=>p.split('/').slice(0,-1).join('/'),fire=()=>subs.forEach(f=>f()),meta=()=>({fromCache:!loaded});
+ async function loadAll(){const rows=[];for(let from=0;;from+=1000){const{data,error}=await sb.from('docs').select('path,data').order('path').range(from,from+999);if(error)throw error;rows.push(...data);if(data.length<1000)break}
+  cache.clear();rows.forEach(r=>cache.set(r.path,r.data));const first=!loaded;loaded=true;if(first)note('');fire()}
+ const reload=()=>loadAll().catch(e=>note('Could not load saved data ('+(e&&e.message||'error')+'). Trying again in a minute.'));
+ sb.channel('stall-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},pl=>{
+  if(pl.eventType==='DELETE'){if(pl.old&&pl.old.path)cache.delete(pl.old.path)}else if(pl.new&&pl.new.path)cache.set(pl.new.path,pl.new.data);if(loaded)fire()})
+  .subscribe(x=>{if(x==='SUBSCRIBED'&&loaded)reload()});
+ reload();setInterval(reload,60000);
+ const up=async(p,d)=>{cache.set(p,d);fire();const{error}=await sb.from('docs').upsert({path:p,coll:colOf(p),data:d,updated_at:new Date().toISOString()});if(error)throw error};
+ return{kind:'sb',
+  watchDoc(p,cb){const f=()=>cb(cache.has(p)?cache.get(p):null,meta());subs.add(f);f()},
+  watchCol(c,cb){const f=()=>cb([...cache].filter(([k])=>colOf(k)===c).map(([k,v])=>({...v,id:k.split('/').pop()})),meta());subs.add(f);f()},
+  set:(p,d)=>up(p,structuredClone(d)),
+  update:(p,d)=>up(p,{...(cache.get(p)||{}),...structuredClone(d)}),
+  add:async(c,d)=>{const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);await up(c+'/'+id,structuredClone(d));return id},
+  del:async p=>{cache.delete(p);fire();const{error}=await sb.from('docs').delete().eq('path',p);if(error)throw error}}}
+let S=local;
+const st={q:null,horse:null,weather:null,control:null,screen:null,req:[],days:[],sessions:[],fresh:{}};
+const note=t=>{const n=$('#conn');n.textContent=t;n.hidden=!t};
+const chain=new Map();
+const save=(p,d)=>{const next=(chain.get(p)||Promise.resolve()).then(()=>S.set(p,d)).catch(e=>note('Could not save ('+(e&&(e.code||e.message)||'error')+'). Check your connection and try again.'));chain.set(p,next);return next};
+const ready=p=>{if(S.kind==='local'||st.fresh[p])return true;note('Still loading saved data. Try again in a moment.');return false};
+const qcfg=k=>({...DEFQ[k],...((st.q||{})[k]||{})});
+const horseName=()=>(st.horse&&st.horse.name)||'';
+
+let rq=0;const render=()=>{if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw()})};
+let seen=null;
+function subscribe(){
+ const er=e=>note(e&&e.code==='revoked'?'Saved data is no longer available on this page.':'Lost the connection to saved data. Reopen the page to reconnect.');
+ const docs={q:'config/questions',horse:'config/horse',weather:'config/weather',control:'config/control',screen:'config/screen'};
+ let got=false;const late=setTimeout(()=>{if(!got&&S.kind!=='local')note("Can't reach saved data yet. What you see may be out of date.")},10000);
+ const ok=m=>{if(!m.fromCache&&!got){got=true;clearTimeout(late);}};
+ for(const[k,p]of Object.entries(docs))S.watchDoc(p,(d,m)=>{st[k]=d;st.fresh[p]=!m.fromCache;ok(m);if(k==='control')onControl();render()},er);
+ S.watchCol('requests',(l,m)=>{st.req=l;ok(m);
+  if(!m.fromCache){const fresh=seen&&!H.running?l.filter(r=>r.status==='open'&&!r.example&&!seen.has(r.id)):[];
+   if(fresh.length){tone('chime');try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('Stall Talk',{body:(horseName()?horseName()+': ':'')+fresh[0].label})}catch(_){}}
+   seen=new Set(l.map(r=>r.id))}
+  render()},er);
+ S.watchCol('days',(l,m)=>{st.days=l;ok(m);render()},er);
+ S.watchCol('sessions',(l,m)=>{st.sessions=l;ok(m);render()},er);
+}
+function boot(){const c=window.STALL_TALK||{};
+ if(c.url&&c.key&&window.supabase&&supabase.createClient){try{S=sbStore(supabase.createClient(c.url,c.key));note('Connecting to saved data…')}catch(e){S=local;note('Could not connect to the database: check the address and key.')}}
+ else{S=local;note(c.url&&c.key?'Could not load the database library. Check the internet connection and reload.':'Not connected to a database yet, so nothing is saved: requests and settings stay on this device until you reload.')}
+ subscribe()}
+
+/* ---------- sound ---------- */
+let AC=null;
+const ac=()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}return AC};
+function tone(kind){const a=AC;if(!a||a.state!=='running')return;const v=Math.max(0,Math.min(1,num(st.horse&&st.horse.vol)??.5));if(!v)return;const t=a.currentTime;
+ const o=a.createOscillator(),g=a.createGain();g.gain.setValueAtTime(0.0001,t);
+ if(kind==='chime'){o.type='sine';o.frequency.value=784;g.gain.linearRampToValueAtTime(.25*v,t+.04);g.gain.exponentialRampToValueAtTime(.0001,t+1.4)}
+ else{o.type='triangle';o.frequency.value=180;g.gain.linearRampToValueAtTime(.2*v,t+.06);g.gain.linearRampToValueAtTime(.0001,t+.5)}
+ o.connect(g).connect(a.destination);o.start(t);o.stop(t+1.5)}
+document.addEventListener('pointerdown',()=>{if(!document.body.classList.contains('hmode'))ac()},{passive:true});
+
+/* ---------- horse screen ---------- */
+const hb=$('#hb'),hps=$$('.hp');
+const H={running:false,state:'idle',q:null,slots:[],openedAt:0,lock:0,retry:{},timer:null,sess:null,sessId:null,trial:null,counts:null,lastAsk:null,lastChime:null};
+const fresh=()=>({date:dkey(),stray:{idle:0,outside:0,second:0,refractory:0},noAnswer:0});
+function paint(slots){H.slots=slots;hps.forEach((p,i)=>{const s=slots[i];p.classList.remove('chosen','faded');p.classList.toggle('gone',!s);p.innerHTML=s?svg(s.sym):''})}
+const showBoard=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>hb.classList.add('open')));
+const hideBoard=()=>hb.classList.remove('open');
+function setScreen(){if(H.running)save('config/screen',{lastSeen:Date.now(),state:H.state,q:H.q,running:true})}
+let ft=0;function flush(){clearTimeout(ft);ft=setTimeout(()=>{if(!H.counts)return;save('days/'+H.counts.date,{...structuredClone(H.counts),lastSeen:Date.now()})},3000)}
+function stray(r){if(!H.counts)return;H.counts.stray[r]=(H.counts.stray[r]||0)+1;flush()}
+function inWin(c){const f=mins(c.from),t=mins(c.to),n=nowMin();return f<=t?n>=f&&n<t:(n>=f||n<t)}
+function winStart(c){const d=new Date(),f=mins(c.from),t=mins(c.to);d.setHours(Math.floor(f/60),f%60,0,0);if(f>t&&nowMin()<t)d.setDate(d.getDate()-1);return d.getTime()}
+const answered=(k,c)=>st.req.some(r=>!r.example&&r.q===k&&r.t>=winStart(c));
+function openQ(k){if(H.state!=='idle'||!Q[k])return;H.q=k;H.state='open';H.openedAt=Date.now();$('#hhint').classList.add('off');paint(Q[k].panels);showBoard();setScreen()}
+function toIdle(after){setTimeout(()=>{hideBoard();setTimeout(()=>{H.state='idle';H.q=null;setScreen();tick()},2000)},after)}
+function noAnswer(){H.state='fb';H.counts.noAnswer++;H.retry[H.q]=Date.now()+600000;flush();toIdle(0)}
+function accept(i,p){const s=H.slots[i],lat=Date.now()-H.openedAt;
+ p.classList.add('chosen');hps.forEach(x=>{if(x!==p)x.classList.add('faded')});
+ if(H.state==='trial'){const ok=i===H.trial.target;tone(ok?'chime':'buzz');H.state='fb';
+  const s2=H.sess;if(s2){s2.trials.push({n:s2.trials.length+1,ok,lat,panel:i,at:Date.now()});save('sessions/'+s2.id,structuredClone(s2))}
+  setTimeout(()=>{hideBoard();setTimeout(nextTrial,2500)},2500);return}
+ tone('chime');H.state='fb';
+ const w=st.weather||{};
+ S.add('requests',{t:Date.now(),date:dkey(),q:H.q,choice:s.choice,label:s.label,panel:['left','middle','right'][i],latency:lat,status:s.choice==='none'?'noted':'open',temp:num(w.temp),rain:!!w.rain}).catch(()=>note('Could not save the last choice. Check the connection.'));
+ flush();toIdle(5000)}
+hb.addEventListener('pointerdown',e=>{if(!H.running)return;e.preventDefault();
+ const p=e.target.closest('.hp'),i=p&&!p.classList.contains('gone')?+p.dataset.i:-1,now=performance.now();
+ let r=null;if(now<H.lock)r='refractory';else if(H.state!=='open'&&H.state!=='trial')r='idle';else if(i<0)r='outside';else if(!e.isPrimary)r='second';
+ if(r){stray(r);return}H.lock=now+5000;accept(i,p)});
+$('#horse').addEventListener('contextmenu',e=>e.preventDefault());
+function startSession(c){H.sessId=c.session;H.sess={id:c.session,stage:c.stage==='symbol'?'symbol':'target',q:Q[c.q]?c.q:'blanket',total:Math.min(32,Math.max(1,+c.total||10)),trials:[],startedAt:Date.now(),status:'running'};save('sessions/'+H.sess.id,structuredClone(H.sess));nextTrial()}
+function nextTrial(){const s=H.sess;if(!s)return;const c=st.control||{};
+ if(c.mode!=='training'||c.session!==s.id)return endSession('stopped');
+ if(s.trials.length>=s.total)return endSession('done');
+ const target=Math.floor(Math.random()*3),sym=s.stage==='target'?'target':Q[s.q].panels[0].sym;
+ H.trial={target};paint([0,1,2].map(i=>({sym:i===target?sym:'blank'})));H.state='trial';H.openedAt=Date.now();showBoard();setScreen()}
+function endSession(why){const s=H.sess;if(!s)return;s.status=why;s.endedAt=Date.now();save('sessions/'+s.id,structuredClone(s));H.sess=null;H.trial=null;hideBoard();setTimeout(()=>{H.state='idle';setScreen()},2000)}
+function tick(){if(!H.running)return;if(H.counts&&H.counts.date!==dkey())H.counts=fresh();
+ const c=st.control||{};
+ if(c.mode==='training'){if(H.state==='trial'&&Date.now()-H.openedAt>120000)return endSession('no touch for 2 min');
+  if(c.session&&c.session!==H.sessId&&H.state==='idle')startSession(c);return}
+ if(H.sess&&H.state==='trial')return endSession('stopped');
+ if(H.state==='open'&&Date.now()-H.openedAt>120000)return noAnswer();
+ if(H.state!=='idle')return;
+ for(const k of ORDER){const q=qcfg(k);if(q.on&&inWin(q)&&!answered(k,q)&&Date.now()>(H.retry[k]||0)){openQ(k);break}}}
+function onControl(){const c=st.control||{};if(!H.running)return;
+ if(c.ask&&c.ask.n!==H.lastAsk){H.lastAsk=c.ask.n;if(c.mode!=='training'&&H.state==='idle'&&Date.now()-(c.ask.at||0)<300000)openQ(c.ask.q)}
+ if(c.chime&&c.chime.n!==H.lastChime){H.lastChime=c.chime.n;tone('chime')}
+ tick()}
+async function startHorse(){ac();try{await document.documentElement.requestFullscreen()}catch(e){}try{H.wake=await navigator.wakeLock.request('screen')}catch(e){}
+ const c=st.control||{};H.lastAsk=c.ask?c.ask.n:null;H.lastChime=c.chime?c.chime.n:null;H.sessId=c.mode==='training'&&st.sessions.some(x=>x.id===c.session)?c.session:null;
+ const d=st.days.find(x=>x.id===dkey());H.counts=d?{date:dkey(),stray:{...fresh().stray,...(d.stray||{})},noAnswer:+d.noAnswer||0}:fresh();
+ H.running=true;H.state='idle';H.q=null;hideBoard();$('#hstart').hidden=true;setScreen();clearInterval(H.timer);H.timer=setInterval(tick,5000);hint();tick()}
+function stopHorse(){if(!H.running)return;H.running=false;clearInterval(H.timer);hideBoard();H.state='idle';H.sess=null;
+ save('config/screen',{lastSeen:Date.now(),state:'off',q:null,running:false});try{H.wake&&H.wake.release()}catch(e){}try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+$('#hgo').addEventListener('click',startHorse);
+$('#htry').addEventListener('click',async()=>{await startHorse();openQ(ORDER.find(k=>qcfg(k).on)||'blanket')});
+function nextText(){const on=ORDER.filter(k=>qcfg(k).on);if(!on.length)return'All questions are switched off on the Questions page.';
+ const n=nowMin(),open=on.find(k=>inWin(qcfg(k)));if(open)return`The ${Q[open].name.toLowerCase()} question's window is open now.`;
+ const k=on.slice().sort((a,b)=>((mins(qcfg(a).from)-n+1440)%1440)-((mins(qcfg(b).from)-n+1440)%1440))[0];return`Next question: ${Q[k].name.toLowerCase()} at ${qcfg(k).from}.`}
+function hint(){const h=$('#hhint');h.textContent='Horse screen running. '+nextText()+' Hold the top-left corner for 3 seconds to leave.';h.classList.remove('off');clearTimeout(H.ht);H.ht=setTimeout(()=>h.classList.add('off'),12000)}
+let ct=0;const hc=$('#hcorner');
+hc.addEventListener('pointerdown',e=>{e.stopPropagation();clearTimeout(ct);ct=setTimeout(()=>{$('#hleave').hidden=false;setTimeout(()=>$('#hleave').hidden=true,6000)},3000)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>hc.addEventListener(t,()=>clearTimeout(ct)));
+$('#hleave').addEventListener('click',()=>{location.hash='#device'});
+
+/* ---------- caretaker views ---------- */
+const VIEWS=['today','history','questions','training','device'];
+let view='today';
+function route(){const h=location.hash.slice(1);
+ if(h==='horse'){document.body.classList.add('hmode');if(!H.running){$('#hstart').hidden=false;$('#hnext').textContent=nextText()}return}
+ stopHorse();document.body.classList.remove('hmode');view=VIEWS.includes(h)?h:'today';
+ $$('section[data-v]').forEach(s=>s.classList.toggle('show',s.dataset.v===view));
+ $$('#nav a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+view));draw()}
+addEventListener('hashchange',route);
+const focusedIn=sel=>{const a=document.activeElement;return a&&a.matches('input,select')&&a.closest(sel)};
+function draw(){if(document.body.classList.contains('hmode'))return;
+ ({today:dToday,history:dHistory,questions:dQuestions,training:dTraining,device:dDevice})[view]()}
+
+const role=(()=>{try{return localStorage.getItem('st-role')||'groom'}catch(e){return'groom'}})();
+$('#tRole').value=role;
+const alertBtn=$('#tAlert');const alertTxt=()=>{const p=window.Notification?Notification.permission:'none';alertBtn.textContent=p==='granted'?'Alerts are on':p==='denied'?'Alerts blocked in browser settings':p==='none'?'Alerts not supported here':'Alerts on this phone';alertBtn.disabled=p!=='default'};alertTxt();
+alertBtn.addEventListener('click',async()=>{try{await Notification.requestPermission()}catch(_){}alertTxt()});
+$('#tRole').addEventListener('change',e=>{try{localStorage.setItem('st-role',e.target.value)}catch(_){}});
+const real=()=>st.req.filter(r=>!r.example).sort((a,b)=>b.t-a.t);
+function screenLine(){const s=st.screen;if(!s||!s.lastSeen)return'Horse screen not started yet';return s.running?`Horse screen on · last activity ${ago(s.lastSeen)}`:`Horse screen off · last seen ${ago(s.lastSeen)}`}
+function miniPaint(el,r){const ps=el.querySelectorAll('.mp');const panels=r?Q[r.q].panels:[{sym:'blank'},{sym:'blank'},{sym:'blank'}];
+ el.classList.toggle('idle',!r);ps.forEach((p,i)=>{const s=panels[i];p.className='mp'+(s?'':' gone');p.innerHTML=s?svg(s.sym):'';if(r&&s){if(s.choice===r.choice)p.classList.add('ch');else p.classList.add('dim')}})}
+function resolveBtns(r){return r.status==='open'?`<button class="btn p" data-done="${esc(r.id)}">Done</button><button class="btn" data-not="${esc(r.id)}">Not now</button>`:`<span class="pill">${esc(r.status==='done'?'Done':r.status==='notnow'?'Not now':'Nothing to do')}${r.by?' · '+esc(r.by):''}</span>`}
+const wx=r=>r.temp==null?'':` · ${esc(r.temp)} °C${r.rain?', wet':''}`;
+function dToday(){const nm=horseName();$('#tTitle').textContent=nm?nm+"'s requests":'Today at the stall';
+ $('#tScreen').textContent=screenLine();
+ const all=real(),today=all.filter(r=>r.date===dkey()),last=all[0];
+ miniPaint($('#tMini'),last);
+ $('#tLast').innerHTML=last?`Latest: <b>${esc(last.label)}</b>, ${esc(dayLabel(last.date))} at ${hm(last.t)}${wx(last)}`:'No requests yet. When a question opens on the horse screen and the horse touches a panel, it shows up here at once.';
+ $('#tLastActs').innerHTML=last&&last.status==='open'?resolveBtns(last):'';
+ $('#tCount').textContent=today.length+(today.length===1?' request':' requests');
+ const on=ORDER.filter(k=>qcfg(k).on);
+ $('#tList').innerHTML=today.length?today.map(r=>{const w=r.status==='open'?Math.round((Date.now()-r.t)/60000):0;
+  return`<div class="req"><div class="sym">${svg(symOf(r))}</div><div><b>${esc(r.label)}</b><div class="mute small">${hm(r.t)} · ${esc(Q[r.q]?Q[r.q].name:r.q)}${wx(r)}${w>=15?` · <span class="wait">waiting ${w} min</span>`:''}</div></div><div class="acts">${resolveBtns(r)}</div></div>`}).join('')
+  :`<p class="empty">Nothing yet today. ${on.length?'Questions open at '+on.map(k=>`${Q[k].name.toLowerCase()} ${esc(qcfg(k).from)} to ${esc(qcfg(k).to)}`).join(', ')+'.':'All questions are switched off on the Questions page.'}</p>`;
+ if(!focusedIn('#tTemp')){const t=st.weather&&num(st.weather.temp);$('#tTemp').value=t==null?'':t}
+ $('#tRain').checked=!!(st.weather&&st.weather.rain);
+ $('#tAsk').innerHTML=ORDER.map(k=>`<button class="btn" data-ask="${k}">${Q[k].name}</button>`).join('')}
+function resolve(id,status){if(!id)return;const r=st.req.find(x=>x.id===id);if(!r)return;
+ const p='requests/'+id;const next=(chain.get(p)||Promise.resolve()).then(()=>S.update(p,{status,resolvedAt:Date.now(),by:$('#tRole').value})).catch(()=>note('Could not save. Try again.'));chain.set(p,next)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.done)resolve(b.dataset.done,'done');if(b.dataset.not)resolve(b.dataset.not,'notnow');
+ if(b.dataset.ask&&ready('config/control'))save('config/control',{...(st.control||{}),ask:{q:b.dataset.ask,n:Math.random().toString(36).slice(2),at:Date.now()}}).then(()=>{if(!(st.screen&&st.screen.running))note('Sent. The question opens when the horse screen is running.')})});
+function setWeather(t,rain){if(!ready('config/weather'))return;save('config/weather',{temp:t,rain,at:Date.now()})}
+$('#tTemp').addEventListener('change',e=>setWeather(num(e.target.value),$('#tRain').checked));
+$('#tRain').addEventListener('change',e=>setWeather(num($('#tTemp').value),e.target.checked));
+const step=d=>{const v=(num($('#tTemp').value)??5)+d;$('#tTemp').value=v;setWeather(v,$('#tRain').checked)};
+$('#tMinus').addEventListener('click',()=>step(-1));$('#tPlus').addEventListener('click',()=>step(1));
+
+/* history */
+const hist=()=>st.req.slice().sort((a,b)=>b.t-a.t);
+const med=a=>{if(!a.length)return null;const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const fig=$('#chart');
+function chart(){const s=fig,W=s.clientWidth,Ht=s.clientHeight;if(!W||view!=='history')return;
+ const pts=hist().filter(r=>r.q==='blanket'&&r.temp!=null);
+ if(!pts.length){s.innerHTML=`<text x="${W/2}" y="${Ht/2}" text-anchor="middle" class="tk">No blanket choices with a temperature yet</text>`;return}
+ const rows=[['on','Blanket on','On'],['none','No change','None'],['off','Blanket off','Off']],nar=W<520,L=nar?58:110,R=18,T=14,B=34;
+ const ts=pts.map(r=>r.temp);let lo=Math.floor(Math.min(...ts)/5)*5,hi=Math.ceil(Math.max(...ts)/5)*5;if(hi===lo)hi=lo+5;
+ const stp=nar&&hi-lo>20?10:5,X=v=>L+(v-lo)/(hi-lo)*(W-L-R),rh=(Ht-T-B)/3,Y=i=>T+rh*i+rh/2;let g='';
+ for(let v=lo;v<=hi;v+=stp)g+=`<line class="gl" x1="${X(v)}" x2="${X(v)}" y1="${T}" y2="${Ht-B}"/><text class="tk" x="${X(v)}" y="${Ht-B+22}" text-anchor="middle">${v} °C</text>`;
+ rows.forEach(([k,l,sh],i)=>g+=`<text class="rl" x="${L-12}" y="${Y(i)+5}" text-anchor="end">${nar?sh:l}</text>`);
+ pts.forEach(r=>{const i=rows.findIndex(x=>x[0]===r.choice);if(i<0)return;const j=((hash(r.id)%100)/100-.5)*rh*.55;
+  g+=`<circle class="dt${r.example?' ex':''}" cx="${X(r.temp).toFixed(1)}" cy="${(Y(i)+j).toFixed(1)}" r="6.5"><title>${esc(r.label)}, ${esc(dayLabel(r.date))} ${hm(r.t)}, ${esc(r.temp)} °C</title></circle>`});
+ s.innerHTML=g}
+const ro=new ResizeObserver(chart);ro.observe(fig);
+function dHistory(){const all=hist(),bl=all.filter(r=>r.q==='blanket'&&r.temp!=null);
+ const mOn=med(bl.filter(r=>r.choice==='on').map(r=>r.temp)),mOff=med(bl.filter(r=>r.choice==='off').map(r=>r.temp));
+ $('#hTitle').textContent=mOn!=null&&mOff!=null?`Blanket on at a median ${Math.round(mOn)} °C, blanket off at ${Math.round(mOff)} °C`:'Blanket choices against outside temperature';
+ const ex=all.some(r=>r.example);
+ $('#hChartNote').textContent=(bl.length?`${bl.length} blanket choice${bl.length===1?'':'s'} with a temperature. `:'')+(ex?'Straw yellow dots are example data. ':'')+'If the horse means what it touches, "on" dots sit to the left of "off" dots.';
+ const keys=[...new Set([...all.map(r=>r.date),...st.days.map(d=>d.id)])].sort().reverse().slice(0,14);
+ $('#hDays').innerHTML=keys.length?`<table class="stack"><thead><tr><th>Day</th><th class="n">Choices</th><th class="n">Done</th><th class="n">Not now</th><th class="n">No answer</th><th class="n">Stray touches</th></tr></thead><tbody>${keys.map(k=>{const rs=all.filter(r=>r.date===k),d=st.days.find(x=>x.id===k)||{},sy=Object.values(d.stray||{}).reduce((a,b)=>a+(+b||0),0);
+  return`<tr><td>${esc(dayLabel(k))}${rs.some(r=>r.example)?' <span class="pill">example</span>':''}</td><td class="n">${rs.length}</td><td class="n">${rs.filter(r=>r.status==='done').length}</td><td class="n">${rs.filter(r=>r.status==='notnow').length}</td><td class="n">${+d.noAnswer||0}</td><td class="n">${sy}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">No days recorded yet.</p>';
+ $('#hLog').innerHTML=all.length?`<div class="scroll"><table class="stack"><thead><tr><th>When</th><th>Question</th><th>Choice</th><th class="n">Outside</th><th>Status</th></tr></thead><tbody>${all.slice(0,60).map(r=>`<tr><td>${esc(dayLabel(r.date))} ${hm(r.t)}</td><td>${esc(Q[r.q]?Q[r.q].name:r.q)}</td><td>${esc(r.label)}${r.example?' <span class="pill">example</span>':''}</td><td class="n">${r.temp==null?'':esc(r.temp)+' °C'}</td><td>${esc({open:'Waiting',done:'Done',notnow:'Not now',noted:'Nothing to do'}[r.status]||r.status)}</td></tr>`).join('')}</tbody></table></div>${all.length>60?`<p class="mute small">Showing the latest 60 of ${all.length}. The CSV has them all.</p>`:''}`:'<p class="empty">No choices yet.</p>';
+ chart()}
+const csv=()=>{const q=v=>{const s=String(v??'');return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+ return['date,time,question,choice,panel,latency_ms,status,by,temp_c,rain,example',...hist().slice().reverse().map(r=>[r.date,hm(r.t),r.q,r.choice,r.panel,r.latency,r.status,r.by,r.temp,r.rain?'yes':'no',r.example?'yes':'no'].map(q).join(','))].join('\n')};
+$('#hExport').addEventListener('click',async e=>{const b=e.currentTarget,data=csv();
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=`stall-talk-${dkey()}.csv`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);return}catch(_){}
+ try{await navigator.clipboard.writeText(data);b.textContent='Copied';setTimeout(()=>b.textContent='Download CSV',1500)}catch(_){note('Copy was blocked by the browser.')}});
+$('#hExAdd').addEventListener('click',async e=>{if(st.req.some(r=>r.example))return note('Example data is already in.');e.currentTarget.disabled=true;
+ for(let i=0;i<24;i++){const d=new Date();d.setDate(d.getDate()-1-Math.floor(i*14/24));d.setHours(17,5+(i*7)%50,0,0);
+  const t=Math.round(-4+((i*37)%19)),c=t<3?(i%5?'on':'none'):t>9?(i%6?'off':'none'):['on','none','off'][i%3];
+  const lab={on:'Blanket on',none:'No change',off:'Blanket off'}[c];
+  try{await S.add('requests',{t:d.getTime(),date:dkey(d),q:'blanket',choice:c,label:lab,panel:{on:'left',none:'middle',off:'right'}[c],latency:2500+(i*331)%5000,status:c==='none'?'noted':(i%7?'done':'notnow'),by:'example',temp:t,rain:i%4===0,example:true})}catch(_){note('Could not add example data.');break}}
+ e.currentTarget.disabled=false});
+$('#hExDel').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;for(const r of st.req.filter(x=>x.example)){try{await S.del('requests/'+r.id)}catch(_){}}b.disabled=false});
+
+/* questions */
+function dQuestions(){if(!focusedIn('#qName'))$('#qName').value=horseName();if(!focusedIn('#qVol'))$('#qVol').value=num(st.horse&&st.horse.vol)??.5;
+ if(focusedIn('#qList'))return;
+ $('#qList').innerHTML=ORDER.map(k=>{const c=qcfg(k);return`<div class="card qc"><div class="mini">${Q[k].panels.map(p=>`<div class="mp${p?'':' gone'}">${p?svg(p.sym):''}</div>`).join('')}</div>
+ <div><div class="row" style="justify-content:space-between"><h2>${Q[k].name}</h2><label class="sw"><input type="checkbox" data-qon="${k}" ${c.on?'checked':''}> ${c.on?'On':'Off'}</label></div>
+ <p class="mute small" style="margin:6px 0 12px">${Q[k].panels.filter(Boolean).map(p=>esc(p.label)).join(' · ')}</p>
+ <div class="row"><label class="f">Opens<input type="time" data-qf="${k}" value="${esc(c.from)}"></label><label class="f">Closes<input type="time" data-qt="${k}" value="${esc(c.to)}"></label></div></div></div>`}).join('')}
+function saveQ(k,patch){if(!ready('config/questions'))return;const cur={};ORDER.forEach(x=>cur[x]=qcfg(x));cur[k]={...cur[k],...patch};save('config/questions',cur)}
+$('#qList').addEventListener('change',e=>{const t=e.target;if(t.dataset.qon)saveQ(t.dataset.qon,{on:t.checked});if(t.dataset.qf&&t.value)saveQ(t.dataset.qf,{from:t.value});if(t.dataset.qt&&t.value)saveQ(t.dataset.qt,{to:t.value})});
+const saveHorse=()=>{if(ready('config/horse'))save('config/horse',{...(st.horse||{}),name:$('#qName').value.trim().slice(0,40),vol:num($('#qVol').value)??.5})};
+$('#qName').addEventListener('change',saveHorse);$('#qVol').addEventListener('change',()=>{saveHorse();ac();setTimeout(()=>tone('chime'),50)});
+
+/* training */
+const stageName=s=>s==='symbol'?'Symbol against blank':'Touch the circle';
+function dTraining(){const c=st.control||{},s=c.mode==='training'?st.sessions.find(x=>x.id===c.session):null;
+ $('#trTitle').textContent=c.mode==='training'?(s&&s.status!=='running'?'Session finished':'Training on the horse screen'):'No session running';
+ if(c.mode==='training'){const tr=s?s.trials||[]:[],ok=tr.filter(t=>t.ok).length,last=tr[tr.length-1];
+  $('#trLive').innerHTML=`<div class="row" style="justify-content:space-between"><h2>${esc(stageName(c.stage))}${c.stage==='symbol'?' · '+esc(Q[c.q]?Q[c.q].name:''):''}</h2><span class="pill on">${s?esc(s.status==='running'?'Running':s.status==='done'?'Finished':'Ended: '+s.status):'Waiting for the screen'}</span></div>
+  <p class="big" style="margin:12px 0 0">${tr.length} of ${esc(c.total||10)} trials · ${ok} correct</p>
+  <div class="dots">${tr.map(t=>`<i class="${t.ok?'ok':'no'}" title="Trial ${t.n}: ${t.ok?'correct':'wrong'}"></i>`).join('')}</div>
+  ${last&&last.ok&&Date.now()-last.at<8000&&s.status==='running'?'<div class="reward">Correct. Give the reward now.</div>':''}
+  ${s?'':'<p class="mute small">The session starts when the horse screen is running and idle.</p>'}`}
+ else $('#trLive').innerHTML='<p class="empty" style="padding:0">Live questions are running. Start a session below to switch the horse screen to training.</p>';
+ const past=st.sessions.slice().sort((a,b)=>b.startedAt-a.startedAt).slice(0,20);
+ $('#trPast').innerHTML=past.length?`<table class="stack"><thead><tr><th>When</th><th>Stage</th><th class="n">Correct</th><th>Ended</th></tr></thead><tbody>${past.map(x=>{const tr=x.trials||[];return`<tr><td>${esc(dayLabel(dkey(new Date(x.startedAt))))} ${hm(x.startedAt)}</td><td>${esc(stageName(x.stage))}${x.stage==='symbol'?' · '+esc(Q[x.q]?Q[x.q].name:''):''}</td><td class="n">${tr.filter(t=>t.ok).length} of ${tr.length}</td><td>${esc(x.status==='done'?'All trials':x.status)}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">No sessions yet. Start with Touch the circle.</p>'}
+$('#trStage').addEventListener('change',e=>$('#trQ').disabled=e.target.value!=='symbol');$('#trQ').disabled=true;
+$('#trStart').addEventListener('click',()=>{if(!ready('config/control'))return;save('config/control',{...(st.control||{}),mode:'training',session:'s'+Date.now().toString(36),stage:$('#trStage').value,q:$('#trQ').value,total:+$('#trN').value,startedAt:Date.now()})});
+$('#trStop').addEventListener('click',()=>{if(ready('config/control'))save('config/control',{...(st.control||{}),mode:'live'})});
+setInterval(()=>{if(view==='training'||view==='today')render()},4000);
+
+/* device */
+function dDevice(){$('#dTitle').textContent=screenLine();const d=st.days.find(x=>x.id===dkey())||{},s=d.stray||{};
+ const rows=[['Touches while idle',s.idle],['Between or outside panels',s.outside],['Second contact at once',s.second],['Within 5 s of a choice',s.refractory],['Questions with no answer',d.noAnswer]];
+ $('#dTouch').innerHTML=`<table><tbody>${rows.map(([l,v])=>`<tr><td>${l}</td><td class="n">${+v||0}</td></tr>`).join('')}</tbody></table><p class="mute small" style="margin:10px 0 0">A sudden rise in stray touches usually means wet, dirty or failing glass.</p>`}
+$('#dChimeS').addEventListener('click',()=>{if(ready('config/control'))save('config/control',{...(st.control||{}),chime:{n:Math.random().toString(36).slice(2),at:Date.now()}})});
+$('#dChimeH').addEventListener('click',()=>{ac();setTimeout(()=>tone('chime'),50)});
+
+route();boot();
+}
+</script>
+</body>
+</html>
